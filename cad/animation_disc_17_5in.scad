@@ -157,6 +157,7 @@ show_layout       = false;          // ghost the sheet, bar footprint and target
 // --- Display Mode Selector ---
 // Options: "assembled", "exploded", "parts_grid", "top_ply", "bot_ply", "acrylic", "desk_ring"
 view_mode         = "assembled";
+// view_mode         = "exploded";
 
 // --- Animated camera (View > Animate) ---
 // The eye rises from near the bench to high overhead and comes back down,
@@ -167,7 +168,7 @@ view_mode         = "assembled";
 // orbiting is overridden on every frame; set it false to get the mouse back.
 animate_camera    = true;
 cam_dist          = 30.0;           // horizontal eye offset from the disc centre
-cam_low           = 2.0;            // eye height at the bottom of the travel
+cam_low           = -20.0;            // eye height at the bottom of the travel
 cam_high          = 45.0;           // eye height at the top of the travel
 cam_aim_z         = 1.5;            // aim point: mid-height of the exploded stack
 cam_az            = 0;              // 0 = eye to the south, looking north
@@ -471,7 +472,6 @@ module parts_laid_out() {
 // ============================================================================
 // Render Dispatcher
 // ============================================================================
-
 if (view_mode == "assembled") {
     assembly_complete(include_desk = false);
 } else if (view_mode == "assembled_in_desk") {
