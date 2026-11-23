@@ -158,6 +158,26 @@ show_layout       = false;          // ghost the sheet, bar footprint and target
 // Options: "assembled", "exploded", "parts_grid", "top_ply", "bot_ply", "acrylic", "desk_ring"
 view_mode         = "assembled";
 
+// --- Animated camera (View > Animate) ---
+// The eye rises from near the bench to high overhead and comes back down,
+// always aimed at the disc's centre, from a fixed spot cam_dist south of it.
+// One cycle per animation loop; the loop's length is set in the Animate
+// panel, not here: Steps / FPS seconds, e.g. Steps 60 at FPS 15 is 4 s.
+// While animate_camera is true the script owns the camera, so mouse
+// orbiting is overridden on every frame; set it false to get the mouse back.
+animate_camera    = true;
+cam_dist          = 30.0;           // horizontal eye offset from the disc centre
+cam_low           = 2.0;            // eye height at the bottom of the travel
+cam_high          = 45.0;           // eye height at the top of the travel
+cam_aim_z         = 1.5;            // aim point: mid-height of the exploded stack
+cam_az            = 0;              // 0 = eye to the south, looking north
+
+cam_z             = cam_low + (cam_high - cam_low) * (1 - cos(360 * $t)) / 2;
+cam_rise          = cam_z - cam_aim_z;
+$vpt = [0, 0, cam_aim_z];
+$vpr = animate_camera ? [atan2(cam_dist, cam_rise), 0, cam_az] : [60, 0, cam_az];
+$vpd = animate_camera ? sqrt(cam_dist * cam_dist + cam_rise * cam_rise) : 60;
+
 // ============================================================================
 // Helper Modules
 // ============================================================================
