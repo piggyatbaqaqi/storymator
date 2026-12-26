@@ -72,6 +72,10 @@ slot_ctr_y        = peg_line_y;
 // which is the whole stock here, and a clear disc has no light leak to stop.
 grab_d            = 1.0;
 grab_y            = [165.0 / 25.4, -175.0 / 25.4];   // N, S
+// Round-over on both the top and bottom edges of each hole, for the fingers
+// (operator, 2026-12-26).  1/8" each leaves 1/4" of straight wall.
+grab_round_r      = 1 / 8;
+grab_reach        = grab_d / 2 + grab_round_r;   // the hole's radius at a face
 
 // --- ChArUco target keep-outs (Inches): layout ghosts only, not cut ---
 target_piece      = 53.5 / 25.4;
@@ -85,8 +89,10 @@ show_layout       = false;
 //   "cut_profile"  through cuts: outer circle and grab holes
 //   "cut_step"     bottom face, pocket step_depth deep: the ring outside step_dia
 //   "cut_channel"  top face, pocket slot_depth deep: the peg bar channel
-// The edge round-over is not a 2D layer: run a top_round_r round-over bit
-// round the cut_profile outer circle, from the top face.
+// The round-overs are not 2D layers:
+//   * a top_round_r bit round the cut_profile outer circle, from the top face;
+//   * a grab_round_r bit round each grab hole, from the top face, then with
+//     the disc flipped, from the bottom face.
 view_mode         = "disc";
 
 // --- Animated camera (View > Animate); see animation_disc_17_5in.scad ---
@@ -118,6 +124,23 @@ module channel_2d() {
 
 module grab_holes_2d() {
     for (gy = grab_y) translate([0, gy]) circle(d = grab_d, $fn = 96);
+}
+
+// One grab hole: the bore, plus the material each round-over takes off.
+// The flare is an off-axis ring, which previews correctly (see part_disc).
+module grab_hole_cutter() {
+    translate([0, 0, -0.05])
+        cylinder(d = grab_d, h = stock_thick + 0.1, $fn = 96);
+    for (z = [0, 1])
+        translate([0, 0, z * stock_thick])
+            mirror([0, 0, z])
+                rotate_extrude(convexity = 4, $fn = 96)
+                    difference() {
+                        translate([grab_d / 2 - 0.01, -0.05])
+                            square([grab_round_r + 0.01, grab_round_r + 0.05]);
+                        translate([grab_reach, grab_round_r])
+                            circle(r = grab_round_r, $fn = 48);
+                    }
 }
 
 module profile_2d() {
@@ -166,9 +189,8 @@ module part_disc() {
         translate([0, 0, stock_thick - slot_depth])
             linear_extrude(height = slot_depth + 0.05) channel_2d();
 
-        // Grab holes, through
-        translate([0, 0, -0.05])
-            linear_extrude(height = stock_thick + 0.1) grab_holes_2d();
+        // Grab holes, through, rounded over top and bottom
+        for (gy = grab_y) translate([0, gy, 0]) grab_hole_cutter();
     }
 }
 
@@ -220,6 +242,7 @@ assert(abs((outer_dia - step_dia) / 2 - flange_w) < 1e-6, "Flange width mismatch
 assert(step_depth > 0 && flange_thick >= 0.25 - 1e-6,
        str("Flange is ", flange_thick, " in thick; keep at least 1/4 in"));
 assert(top_round_r <= flange_thick, "Round-over is deeper than the flange");
+assert(2 * grab_round_r < stock_thick, "Grab hole round-overs meet in the middle");
 assert(abs((image_hi - image_lo) - view_h) < 1e-6, "Image area is not the window height");
 assert(abs((sheet_edge_y - slot_lo_y) - 1 / 32) < 0.04,
        str("Bar overhangs the punched edge by ", sheet_edge_y - slot_lo_y, " in"));
@@ -237,13 +260,13 @@ assert(norm([slot_len / 2, slot_lo_y]) < step_dia / 2 - 0.25,
 function sq_dist(p, c, half) =
     norm([max(abs(p[0] - c[0]) - half, 0), max(abs(p[1] - c[1]) - half, 0)]);
 for (gy = grab_y) {
-    assert(abs(gy) + grab_d / 2 < step_dia / 2 - 0.25,
+    assert(abs(gy) + grab_reach < step_dia / 2 - 0.25,
            str("Grab hole at y=", gy, " reaches the step"));
-    assert(gy > 0 ? gy - grab_d / 2 > sheet_far_y + 0.5
-                  : gy + grab_d / 2 < slot_lo_y - 0.5,
+    assert(gy > 0 ? gy - grab_reach > sheet_far_y + 0.5
+                  : gy + grab_reach < slot_lo_y - 0.5,
            str("Grab hole at y=", gy, " is within 1/2 in of the paper or bar"));
     for (c = target_centres)
-        assert(sq_dist([0, gy], c, target_piece / 2) - grab_d / 2 > 0.5,
+        assert(sq_dist([0, gy], c, target_piece / 2) - grab_reach > 0.5,
                str("Grab hole at y=", gy, " is within 1/2 in of a target"));
 }
 for (c = target_centres) {
