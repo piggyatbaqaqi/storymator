@@ -29,7 +29,11 @@ flange_w          = (outer_dia - step_dia) / 2;   // 9/16" of flange on the desk
 // 1/4" flange at this depth.
 step_depth        = 0.25;
 flange_thick      = stock_thick - step_depth;
-top_round_r       = 0.125;    // 1/8" round-over bit on the top outer edge
+// Round-over on the top outer edge, so the edge does not cut into the
+// artist's wrist (operator, 2026-12-26).  3/16" leaves a 1/16" vertical
+// band on the 1/4" flange.  1/4" is the most this flange allows: a full
+// quarter-round from the top face down to the desk, with no band left.
+top_round_r       = 3 / 16;
 
 // --- 12F sheet & ACME peg bar (Inches) ---
 // Same origin and numbers as animation_disc_17_5in.scad: the origin is the
@@ -81,6 +85,8 @@ show_layout       = false;
 //   "cut_profile"  through cuts: outer circle and grab holes
 //   "cut_step"     bottom face, pocket step_depth deep: the ring outside step_dia
 //   "cut_channel"  top face, pocket slot_depth deep: the peg bar channel
+// The edge round-over is not a 2D layer: run a top_round_r round-over bit
+// round the cut_profile outer circle, from the top face.
 view_mode         = "disc";
 
 // --- Animated camera (View > Animate); see animation_disc_17_5in.scad ---
@@ -213,7 +219,7 @@ module part_desk_section() {
 assert(abs((outer_dia - step_dia) / 2 - flange_w) < 1e-6, "Flange width mismatch");
 assert(step_depth > 0 && flange_thick >= 0.25 - 1e-6,
        str("Flange is ", flange_thick, " in thick; keep at least 1/4 in"));
-assert(flange_thick > top_round_r, "Round-over is deeper than the flange");
+assert(top_round_r <= flange_thick, "Round-over is deeper than the flange");
 assert(abs((image_hi - image_lo) - view_h) < 1e-6, "Image area is not the window height");
 assert(abs((sheet_edge_y - slot_lo_y) - 1 / 32) < 0.04,
        str("Bar overhangs the punched edge by ", sheet_edge_y - slot_lo_y, " in"));
