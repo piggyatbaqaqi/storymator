@@ -8,25 +8,25 @@
 //   * One piece of 1/2" unfrosted clear acrylic, CNC cut.
 //   * No window: the whole disc is clear, so there is no cutout, no thinned
 //     area, no removable acrylic, and none of its M3 screws or inserts.
-//   * The step that drops into the desk hole is 16 3/8" across, and the
-//     flange round it is 1 1/4" wide, which makes the disc 18 7/8" across.
+//   * The disc stays 17 1/2" across.  The step that drops 1/4" into the
+//     desk hole is 16 3/8" across, leaving a 9/16" flange on the desk.
+//   * No brass inserts anywhere.  The peg bar is held by bolts that go right
+//     through the disc, in holes drilled by hand through the seated bar.
 //
 // What carries over unchanged: the optical-centre origin, the honbay_0001
-// peg bar channel and its M2 inserts, the grab holes, and the ChArUco
-// target keep-outs.  Their measurements and reasons are recorded in
+// peg bar channel, the grab holes, and the ChArUco target keep-outs.  Their measurements and reasons are recorded in
 // animation_disc_17_5in.scad and are not repeated here.
 
 $fn = 180;
 
 // --- Primary Dimensions (Inches) ---
 stock_thick       = 0.5;      // 1/2" clear cast acrylic
+outer_dia         = 17.5;     // 17 1/2", as on the plywood disc
 step_dia          = 16.375;   // 16 3/8": in a 16.5" desk hole, 1/16" play per side
-flange_w          = 1.25;     // radial width of the flange that rests on the desk
-outer_dia         = step_dia + 2 * flange_w;   // 18.875" = 18 7/8"
-// ASSUMED: how far the step drops into the desk hole.  The plywood disc's
-// 3/4" step was the full desk thickness; 1/2" stock cannot do that, so this
-// takes half the stock and leaves a 1/4" flange.  Change to taste: deeper
-// locates better in the hole, shallower leaves a stiffer flange.
+flange_w          = (outer_dia - step_dia) / 2;   // 9/16" of flange on the desk
+// How far the step drops into the desk hole (operator, 2026-12-26).  The
+// plywood disc's 3/4" step was the full desk thickness; 1/2" stock leaves a
+// 1/4" flange at this depth.
 step_depth        = 0.25;
 flange_thick      = stock_thick - step_depth;
 top_round_r       = 0.125;    // 1/8" round-over bit on the top outer edge
@@ -45,8 +45,6 @@ punch_offset      = 11 / 32;
 peg_line_y        = -(optical_ctr - punch_offset);   // -5.15625"
 
 bar_len           = 9.875;
-bar_hole_from_end = 58.05 / 25.4;
-bar_hole_sp       = bar_len - 2 * bar_hole_from_end;   // 134.7 mm
 slot_len_clear    = 1.5 / 25.4;
 slot_w_clear      = 0.3 / 25.4;
 slot_len          = bar_len + slot_len_clear;   // 252.3 mm
@@ -57,20 +55,13 @@ slot_corner_r     = 1 / 8;          // 1/4" end mill
 bar_corner_r      = 2.0 / 25.4;
 slot_ctr_y        = peg_line_y;
 
-// M2 x 6 mm x 4 mm OD knurled brass inserts, epoxied, as on the plywood disc.
-// The plywood disc's whole acrylic window is now the disc, so the bar no
-// longer has to come off for anything but a bar change; inserts are still
-// better than tapping M2 into acrylic, whose fine threads strip.
-bar_pilot_d       = 4.5 / 25.4;
-bar_pilot_depth   = 6.5 / 25.4;     // below the channel floor
-// The CNC cannot locate these better than the numbers it is given, and
-// bar_hole_sp comes from a ruler length (+/- ~1 mm) less two caliper
-// readings.  The epoxy float is only ~0.45 mm per side.  So by default the
-// pockets are NOT cut: rout the channel, seat the bar, transfer-punch its
-// holes and drill the pockets on the drill press.  Set true once the hole
-// spacing has been measured centre to centre with calipers and entered in
-// bar_hole_sp.
-cut_bar_pockets   = false;
+// Peg bar fixing: not cut by the CNC (operator, 2026-12-26).  The bar is
+// bolted right through the disc, with no brass inserts.  The bar's hole
+// spacing is known only from a ruler length (+/- ~1 mm), and a misplaced
+// hole in acrylic cannot be filled.  So: rout the channel, seat the bar,
+// transfer-punch its two holes, and drill them through on the drill press.
+// The holes sit inside the step, where the disc is the full 1/2" thick:
+// the bolt passes 1.4 mm of bar and 12.7 mm of acrylic before the nut.
 
 // --- Grab holes, for turning the disc (Inches) ---
 // Through holes.  The plywood disc's finger-cup option needed 1/2" of depth,
@@ -90,7 +81,6 @@ show_layout       = false;
 //   "cut_profile"  through cuts: outer circle and grab holes
 //   "cut_step"     bottom face, pocket step_depth deep: the ring outside step_dia
 //   "cut_channel"  top face, pocket slot_depth deep: the peg bar channel
-//   "cut_pockets"  top face, from the channel floor, bar_pilot_depth deep
 view_mode         = "disc";
 
 // --- Animated camera (View > Animate); see animation_disc_17_5in.scad ---
@@ -120,12 +110,6 @@ module channel_2d() {
     translate([0, slot_ctr_y]) rounded_rect_2d(slot_len, slot_w, slot_corner_r);
 }
 
-module bar_pockets_2d() {
-    for (sx = [-1, 1])
-        translate([sx * bar_hole_sp / 2, peg_line_y])
-            circle(d = bar_pilot_d, $fn = 32);
-}
-
 module grab_holes_2d() {
     for (gy = grab_y) translate([0, gy]) circle(d = grab_d, $fn = 96);
 }
@@ -152,25 +136,29 @@ module part_disc() {
     color([0.75, 0.92, 1.0, 0.55])
     difference() {
         // Step below, flange above it, 1/8" round-over on the top edge.
-        rotate_extrude(convexity = 10) {
-            union() {
-                square([step_dia / 2, stock_thick - top_round_r]);
-                square([outer_dia / 2 - top_round_r, stock_thick]);
-                translate([0, step_depth])
-                    square([outer_dia / 2, flange_thick - top_round_r]);
-                translate([outer_dia / 2 - top_round_r, stock_thick - top_round_r])
-                    circle(r = top_round_r);
-            }
+        // Built from cylinders: in OpenSCAD 2021.01 a rotate_extrude that
+        // reaches the axis vanishes from the F5 preview once anything is
+        // subtracted from it.  The outer edge ring stays off the axis.  The
+        // pieces abut rather than overlap, so the translucent preview shows
+        // no faces flickering inside the disc.
+        union() {
+            cylinder(d = step_dia, h = step_depth);
+            translate([0, 0, step_depth])
+                cylinder(d = outer_dia - 2 * top_round_r, h = flange_thick);
+            rotate_extrude(convexity = 4)
+                translate([outer_dia / 2 - top_round_r, step_depth]) {
+                    square([top_round_r, flange_thick - top_round_r]);
+                    translate([0, flange_thick - top_round_r])
+                        intersection() {
+                            circle(r = top_round_r);
+                            square(top_round_r);
+                        }
+                }
         }
 
         // Peg bar channel
         translate([0, 0, stock_thick - slot_depth])
             linear_extrude(height = slot_depth + 0.05) channel_2d();
-
-        // Bar insert pockets, from the channel floor
-        if (cut_bar_pockets)
-            translate([0, 0, stock_thick - slot_depth - bar_pilot_depth])
-                linear_extrude(height = bar_pilot_depth + 0.05) bar_pockets_2d();
 
         // Grab holes, through
         translate([0, 0, -0.05])
@@ -226,8 +214,6 @@ assert(abs((outer_dia - step_dia) / 2 - flange_w) < 1e-6, "Flange width mismatch
 assert(step_depth > 0 && flange_thick >= 0.25 - 1e-6,
        str("Flange is ", flange_thick, " in thick; keep at least 1/4 in"));
 assert(flange_thick > top_round_r, "Round-over is deeper than the flange");
-assert(stock_thick - slot_depth - (cut_bar_pockets ? bar_pilot_depth : 0) > 3 / 25.4,
-       "Under 3 mm of acrylic below the bar pockets");
 assert(abs((image_hi - image_lo) - view_h) < 1e-6, "Image area is not the window height");
 assert(abs((sheet_edge_y - slot_lo_y) - 1 / 32) < 0.04,
        str("Bar overhangs the punched edge by ", sheet_edge_y - slot_lo_y, " in"));
@@ -277,6 +263,4 @@ if (view_mode == "disc") {
     step_ring_2d();
 } else if (view_mode == "cut_channel") {
     channel_2d();
-} else if (view_mode == "cut_pockets") {
-    bar_pockets_2d();
 }
